@@ -10,10 +10,7 @@ import { useTheme, Spacing, FontSize, FontWeight } from '@/constants/theme';
 import { useAuthStore, useProgressStore } from '@/stores';
 import { userRepo } from '@/services/db';
 import { BodyMeasurements } from '@/types';
-
-function generateId(): string {
-  return Date.now().toString(36) + Math.random().toString(36).slice(2);
-}
+import { generateId } from '@/utils/id';
 
 function formatDateInput(date: Date): string {
   const y = date.getFullYear();

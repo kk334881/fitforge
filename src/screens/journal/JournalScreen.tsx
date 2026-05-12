@@ -2,7 +2,7 @@ import React, { useState, useCallback } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay, parseISO } from 'date-fns';
+import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay, parseISO, getDay } from 'date-fns';
 import { ScreenWrapper, Button, Card } from '@/components/ui';
 import { useTheme, Spacing, BorderRadius, FontSize, FontWeight } from '@/constants/theme';
 import { RootStackParamList } from '@/app/navigation/types';
@@ -48,6 +48,7 @@ export default function JournalScreen() {
   const monthStart = startOfMonth(currentMonth);
   const monthEnd = endOfMonth(currentMonth);
   const daysInMonth = eachDayOfInterval({ start: monthStart, end: monthEnd });
+  const firstDayOffset = getDay(monthStart);
 
   const entriesForDay = (day: Date): JournalEntry[] => {
     return entries.filter((e) => {
@@ -77,6 +78,9 @@ export default function JournalScreen() {
             <Text key={`h-${i}`} style={[styles.dayLabel, { color: theme.textMuted }]}>
               {d}
             </Text>
+          ))}
+          {Array.from({ length: firstDayOffset }).map((_, i) => (
+            <View key={`blank-${i}`} style={styles.dayCell} />
           ))}
           {daysInMonth.map((day) => {
             const marked = hasEntry(day);

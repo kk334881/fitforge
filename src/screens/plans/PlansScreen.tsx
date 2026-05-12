@@ -15,14 +15,11 @@ import { usePlanStore, useAuthStore } from '@/stores';
 import { planRepo, catalogRepo } from '@/services/db';
 import { EnrolledPlan, Plan } from '@/types';
 import { RootStackParamList } from '@/app/navigation/types';
+import { generateId } from '@/utils/id';
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
 const FILTERS = ['Beginner', 'Intermediate', 'Advanced', 'Weight Loss', 'Strength'];
-
-function generateId(): string {
-  return Date.now().toString(36) + Math.random().toString(36).slice(2);
-}
 
 export default function PlansScreen() {
   const theme = useTheme();
