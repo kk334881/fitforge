@@ -1,8 +1,8 @@
 # FitForge — Work In Progress Status
 
-> **Last Updated:** 2026-05-11  
+> **Last Updated:** 2026-05-12  
 > **Current Phase:** Phase 1 — Foundation & Core  
-> **Overall Phase 1 Progress:** ~75%  
+> **Overall Phase 1 Progress:** ~95%  
 
 ---
 
@@ -95,7 +95,7 @@
 | Filter by category | ✅ | Strength, Cardio, Flexibility, Balance, Plyometric tabs |
 | Exercise detail screen | ✅ | Instructions, tips, mistakes, muscles, equipment, variants |
 | Favorites | ✅ | Toggle favorite per exercise, stored in catalogStore |
-| User-created exercises | ⬜ | UI exists but creation flow not wired |
+| User-created exercises | ✅ | "Custom" button in catalog → modal form (name, category, muscles, equipment, logging type, instructions); saved with is_custom=1 + FTS sync |
 | Delta updates | ⬜ | Structure in place, static seed used for Phase 1 |
 
 ### Milestone 1.5 — Workout Session Core (Weeks 4–7)
@@ -110,7 +110,7 @@
 | Rest timer | ✅ | Countdown with skip button, auto-advances |
 | Feeling rating per set | ✅ | Easy / On-Target / Hard / Failed |
 | Previous session reference | ✅ | "Last time: 3×8 @ 80kg" displayed |
-| Exercise swap | ⬜ | Not yet implemented |
+| Exercise swap | ✅ | "Swap" button during active workout; loads same-muscle alternatives ordered by difficulty; replaces exercise while keeping completed sets |
 | Add ad-hoc exercise | ✅ | Exercise picker modal in ActiveWorkout |
 | Skip exercise | ✅ | Skip button moves to next exercise |
 | Pause / resume / abandon | ✅ | Pause overlay, abandon with confirmation dialog |
@@ -232,3 +232,5 @@ See `.env.example` in project root (not yet created).
 |------|--------|--------|
 | 2026-05-11 | Created project structure, core infrastructure, all Phase 1 screens | Agent |
 | 2026-05-11 | TypeScript compiles with 0 errors | Agent |
+| 2026-05-12 | Implemented user-created exercises (catalogRepo.createCustomExercise + modal form in WorkoutDashboard) | Agent |
+| 2026-05-12 | Implemented exercise swap (catalogRepo.getAlternatives + Swap modal in ActiveWorkout, workoutStore.swapExercise) | Agent |

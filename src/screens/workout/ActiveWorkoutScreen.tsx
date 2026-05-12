@@ -43,6 +43,7 @@ export default function ActiveWorkoutScreen() {
     startSession,
     addSet,
     addExercise,
+    swapExercise,
     nextExercise,
     togglePause,
     updateElapsed,
@@ -61,6 +62,10 @@ export default function ActiveWorkoutScreen() {
   const [pickerQuery, setPickerQuery] = useState('');
   const [pickerExercises, setPickerExercises] = useState<Exercise[]>([]);
   const [pickerLoading, setPickerLoading] = useState(false);
+
+  const [swapVisible, setSwapVisible] = useState(false);
+  const [swapAlternatives, setSwapAlternatives] = useState<Exercise[]>([]);
+  const [swapLoading, setSwapLoading] = useState(false);
 
   // Initialize session if none exists
   useEffect(() => {
@@ -193,6 +198,25 @@ export default function ActiveWorkoutScreen() {
     return () => clearTimeout(t);
   }, [pickerQuery, pickerVisible, searchPicker]);
 
+  const handleOpenSwap = async () => {
+    if (!currentExercise) return;
+    setSwapVisible(true);
+    setSwapLoading(true);
+    try {
+      const alts = await catalogRepo.getAlternatives(currentExercise.exercise);
+      setSwapAlternatives(alts);
+    } finally {
+      setSwapLoading(false);
+    }
+  };
+
+  const handleSwapExercise = (exercise: Exercise) => {
+    swapExercise(currentExerciseIndex, exercise);
+    setSwapVisible(false);
+    setSwapAlternatives([]);
+    setCurrentSet({});
+  };
+
   const handleAbandon = () => {
     Alert.alert(
       'Abandon Workout?',
@@ -319,9 +343,14 @@ export default function ActiveWorkoutScreen() {
             </>
           )}
 
-          <TouchableOpacity onPress={handleSkipExercise} style={styles.skipButton}>
-            <Text style={[styles.skipText, { color: theme.textSecondary }]}>Skip Exercise</Text>
-          </TouchableOpacity>
+          <View style={styles.exerciseActions}>
+            <TouchableOpacity onPress={handleSkipExercise} style={styles.exerciseActionBtn}>
+              <Text style={[styles.exerciseActionText, { color: theme.textSecondary }]}>Skip</Text>
+            </TouchableOpacity>
+            <TouchableOpacity onPress={handleOpenSwap} style={styles.exerciseActionBtn}>
+              <Text style={[styles.exerciseActionText, { color: theme.primary }]}>Swap</Text>
+            </TouchableOpacity>
+          </View>
         </View>
       ) : (
         <View style={styles.emptyState}>
@@ -378,6 +407,51 @@ export default function ActiveWorkoutScreen() {
         onPress={openPicker}
         style={{ marginTop: Spacing.md }}
       />
+
+      {/* Swap Exercise Modal */}
+      <Modal visible={swapVisible} animationType="slide">
+        <SafeAreaView style={[styles.modalContainer, { backgroundColor: theme.background }]}>
+          <View style={styles.modalHeader}>
+            <Text style={[styles.modalTitle, { color: theme.text }]}>Swap Exercise</Text>
+            <TouchableOpacity onPress={() => setSwapVisible(false)}>
+              <Ionicons name="close" size={28} color={theme.text} />
+            </TouchableOpacity>
+          </View>
+          {currentExercise && (
+            <Text style={[styles.swapSubtitle, { color: theme.textSecondary }]}>
+              Alternatives for: {currentExercise.exercise.name}
+            </Text>
+          )}
+          {swapLoading ? (
+            <ActivityIndicator color={theme.primary} style={styles.loader} />
+          ) : (
+            <FlatList
+              data={swapAlternatives}
+              keyExtractor={(item) => item.id}
+              renderItem={({ item }) => (
+                <TouchableOpacity
+                  activeOpacity={0.7}
+                  onPress={() => handleSwapExercise(item)}
+                  style={[styles.pickerItem, { borderBottomColor: theme.border }]}
+                >
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.pickerItemText, { color: theme.text }]}>{item.name}</Text>
+                    <Text style={[styles.swapMuscles, { color: theme.textMuted }]} numberOfLines={1}>
+                      {item.primaryMuscles.join(', ')}
+                    </Text>
+                  </View>
+                  <Ionicons name="swap-horizontal" size={18} color={theme.primary} />
+                </TouchableOpacity>
+              )}
+              ListEmptyComponent={
+                <Text style={[styles.emptyText, { color: theme.textSecondary }]}>
+                  No alternatives found.
+                </Text>
+              }
+            />
+          )}
+        </SafeAreaView>
+      </Modal>
 
       {/* Exercise Picker Modal */}
       <Modal visible={pickerVisible} animationType="slide">
@@ -478,13 +552,27 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginBottom: Spacing.md,
   },
-  skipButton: {
-    alignItems: 'center',
+  exerciseActions: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: Spacing.xl,
     marginTop: Spacing.md,
   },
-  skipText: {
+  exerciseActionBtn: {
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.sm,
+  },
+  exerciseActionText: {
     fontSize: FontSize.sm,
     fontWeight: FontWeight.medium,
+  },
+  swapSubtitle: {
+    fontSize: FontSize.sm,
+    marginBottom: Spacing.md,
+  },
+  swapMuscles: {
+    fontSize: FontSize.xs,
+    marginTop: 2,
   },
   queueSection: {
     marginTop: 'auto',

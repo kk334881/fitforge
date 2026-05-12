@@ -1,5 +1,6 @@
 import { getCatalogDb, Database } from './database';
 import { Exercise, Plan } from '@/types';
+import { generateId } from '@/utils/id';
 
 export class CatalogRepository {
   private db: Database | null = null;
@@ -146,6 +147,72 @@ export class CatalogRepository {
         );
       }
     });
+  }
+
+  async createCustomExercise(data: {
+    name: string;
+    category: Exercise['category'];
+    primaryMuscles: string[];
+    equipmentRequired: string[];
+    loggingType: Exercise['loggingType'];
+    instructions: string[];
+  }): Promise<Exercise> {
+    const db = await this.getDb();
+    const id = generateId();
+    const now = new Date().toISOString();
+
+    await db.withTransactionAsync(async () => {
+      await db.runAsync(
+        `INSERT INTO exercises (id, name, aliases, category, movement_pattern, primary_muscles,
+          secondary_muscles, equipment_required, difficulty, force_type, mechanic, logging_type,
+          instructions, common_mistakes, tips, video_url, thumbnail_url, cal_burn_formula, mets_value,
+          safer_variant_id, harder_variant_id, is_custom, version, updated_at)
+         VALUES (?, ?, '[]', ?, null, ?, '[]', ?, 3, null, null, ?, ?, '[]', '[]', null, null, null, null, null, null, 1, 1, ?)`,
+        [
+          id, data.name, data.category,
+          JSON.stringify(data.primaryMuscles),
+          JSON.stringify(data.equipmentRequired),
+          data.loggingType,
+          JSON.stringify(data.instructions),
+          now,
+        ]
+      );
+      await db.runAsync(
+        'INSERT INTO exercises_fts(rowid, id, name, aliases) SELECT rowid, id, name, aliases FROM exercises WHERE id = ?',
+        [id]
+      );
+    });
+
+    return {
+      id, name: data.name, aliases: [], category: data.category,
+      primaryMuscles: data.primaryMuscles, secondaryMuscles: [],
+      equipmentRequired: data.equipmentRequired, difficulty: 3,
+      loggingType: data.loggingType, instructions: data.instructions,
+      commonMistakes: [], tips: [], isCustom: true, version: 1, updatedAt: now,
+    };
+  }
+
+  async getAlternatives(exercise: Exercise, limit = 10): Promise<Exercise[]> {
+    const db = await this.getDb();
+    const params: (string | number)[] = [exercise.id];
+    let muscleFilter = '';
+
+    if (exercise.primaryMuscles.length > 0) {
+      const clauses = exercise.primaryMuscles.map(() => 'primary_muscles LIKE ?');
+      muscleFilter = ` AND (${clauses.join(' OR ')})`;
+      exercise.primaryMuscles.forEach((m) => params.push(`%"${m}"%`));
+    } else {
+      muscleFilter = ' AND category = ?';
+      params.push(exercise.category);
+    }
+
+    params.push(exercise.difficulty, limit);
+
+    const rows = await db.getAllAsync<ExerciseRow>(
+      `SELECT * FROM exercises WHERE id != ?${muscleFilter} ORDER BY ABS(difficulty - ?) LIMIT ?`,
+      params
+    );
+    return rows.map((r) => this.mapExercise(r));
   }
 
   private mapExercise(r: ExerciseRow): Exercise {

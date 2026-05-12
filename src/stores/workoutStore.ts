@@ -20,6 +20,7 @@ interface WorkoutState {
   nextExercise: () => void;
   prevExercise: () => void;
   addExercise: (activeExercise: ActiveExercise) => void;
+  swapExercise: (exerciseIndex: number, newExercise: Exercise) => void;
   togglePause: () => void;
   updateElapsed: (secs: number) => void;
   finishSession: (summary: Partial<WorkoutSession>) => void;
@@ -76,6 +77,13 @@ export const useWorkoutStore = create<WorkoutState>((set) => ({
     set((state) => ({
       activeExercises: [...state.activeExercises, activeExercise],
     })),
+
+  swapExercise: (exerciseIndex, newExercise) =>
+    set((state) => {
+      const exercises = [...state.activeExercises];
+      exercises[exerciseIndex] = { ...exercises[exerciseIndex], exercise: newExercise };
+      return { activeExercises: exercises };
+    }),
 
   togglePause: () => set((state) => ({ isPaused: !state.isPaused })),
 
