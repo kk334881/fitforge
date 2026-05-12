@@ -2,12 +2,12 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { format, startOfWeek, addDays, subDays } from 'date-fns';
 import { ScreenWrapper, Button, Card } from '@/components/ui';
 import { useTheme, Spacing, FontSize, FontWeight, BorderRadius } from '@/constants/theme';
 import { useAuth } from '@/hooks';
-import { planRepo, workoutRepo, catalogRepo } from '@/services/db';
+import { useProgressStore } from '@/stores';
+import { planRepo, workoutRepo } from '@/services/db';
 import { EnrolledPlan, WorkoutSession, PersonalRecord } from '@/types';
 import { RootStackParamList } from '@/app/navigation/types';
 
@@ -21,16 +21,17 @@ function calculateStreak(sessions: WorkoutSession[]): number {
   );
   if (completedDates.size === 0) return 0;
 
-  let streak = 0;
+  // If user hasn't worked out today yet, start counting from yesterday
+  // (gap of 1 day doesn't break the streak per spec)
   let check = new Date();
-  while (true) {
-    const dateStr = format(check, 'yyyy-MM-dd');
-    if (completedDates.has(dateStr)) {
-      streak++;
-      check = subDays(check, 1);
-    } else {
-      break;
-    }
+  if (!completedDates.has(format(check, 'yyyy-MM-dd'))) {
+    check = subDays(check, 1);
+  }
+
+  let streak = 0;
+  while (completedDates.has(format(check, 'yyyy-MM-dd'))) {
+    streak++;
+    check = subDays(check, 1);
   }
   return streak;
 }
@@ -40,10 +41,14 @@ export default function HomeScreen() {
   const { user } = useAuth();
   const navigation = useNavigation<NavigationProp>();
 
+  const hydration = useProgressStore((s) => s.hydrationGlasses);
+  const incrementHydration = useProgressStore((s) => s.incrementHydration);
+  const decrementHydration = useProgressStore((s) => s.decrementHydration);
+  const loadHydration = useProgressStore((s) => s.loadHydration);
+
   const [enrolledPlans, setEnrolledPlans] = useState<EnrolledPlan[]>([]);
   const [sessions, setSessions] = useState<WorkoutSession[]>([]);
   const [personalRecords, setPersonalRecords] = useState<PersonalRecord[]>([]);
-  const [hydration, setHydration] = useState(0);
   const [streak, setStreak] = useState(0);
   const [loading, setLoading] = useState(true);
 
@@ -61,20 +66,7 @@ export default function HomeScreen() {
 
       const completedSessions = sess.filter((s) => s.status === 'completed');
       setSessions(completedSessions);
-
-      const recentPrs = prs.slice(0, 3);
-      const namedPrs = await Promise.all(
-        recentPrs.map(async (pr) => {
-          if (pr.exerciseName) return pr;
-          const ex = await catalogRepo.getExerciseById(pr.exerciseId);
-          return { ...pr, exerciseName: ex?.name || pr.exerciseId };
-        })
-      );
-      setPersonalRecords(namedPrs);
-
-      const hyd = await AsyncStorage.getItem('hydration_glasses');
-      setHydration(hyd ? parseInt(hyd, 10) : 0);
-
+      setPersonalRecords(prs.slice(0, 3));
       setStreak(calculateStreak(completedSessions));
     } catch (e) {
       console.error('Home load error:', e);
@@ -85,11 +77,8 @@ export default function HomeScreen() {
 
   useEffect(() => {
     loadData();
-  }, [loadData]);
-
-  useEffect(() => {
-    AsyncStorage.setItem('hydration_glasses', String(hydration));
-  }, [hydration]);
+    loadHydration();
+  }, [loadData, loadHydration]);
 
   const today = new Date();
   const dateString = format(today, 'EEEE, MMMM do');
@@ -212,7 +201,7 @@ export default function HomeScreen() {
         <Text style={[styles.cardTitle, { color: theme.text }]}>Hydration</Text>
         <View style={styles.hydrationRow}>
           <TouchableOpacity
-            onPress={() => setHydration((h) => Math.max(0, h - 1))}
+            onPress={decrementHydration}
             style={[styles.hydrationButton, { backgroundColor: theme.surfaceVariant }]}
           >
             <Text style={{ color: theme.text, fontSize: FontSize.lg }}>−</Text>
@@ -221,7 +210,7 @@ export default function HomeScreen() {
             {hydration} glasses
           </Text>
           <TouchableOpacity
-            onPress={() => setHydration((h) => h + 1)}
+            onPress={incrementHydration}
             style={[styles.hydrationButton, { backgroundColor: theme.surfaceVariant }]}
           >
             <Text style={{ color: theme.text, fontSize: FontSize.lg }}>+</Text>
