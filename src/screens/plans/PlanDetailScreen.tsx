@@ -14,12 +14,9 @@ import { usePlanStore, useAuthStore } from '@/stores';
 import { catalogRepo, planRepo } from '@/services/db';
 import { Plan, EnrolledPlan } from '@/types';
 import { RootStackParamList } from '@/app/navigation/types';
+import { generateId } from '@/utils/id';
 
 type PlanDetailRouteProp = RouteProp<RootStackParamList, 'PlanDetail'>;
-
-function generateId(): string {
-  return Date.now().toString(36) + Math.random().toString(36).slice(2);
-}
 
 export default function PlanDetailScreen() {
   const theme = useTheme();
