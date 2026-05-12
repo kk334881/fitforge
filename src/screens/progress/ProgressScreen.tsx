@@ -5,9 +5,21 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { ScreenWrapper, Button, Card, Badge } from '@/components/ui';
 import { useTheme, Spacing, FontSize, FontWeight, BorderRadius } from '@/constants/theme';
 import { useAuthStore, useProgressStore } from '@/stores';
-import { workoutRepo, userRepo } from '@/services/db';
+import { workoutRepo, userRepo, catalogRepo } from '@/services/db';
 import { PersonalRecord, WorkoutSession, BodyMeasurements } from '@/types';
 import { RootStackParamList } from '@/app/navigation/types';
+
+const MUSCLE_GROUP_MAP: Record<string, string> = {
+  Chest: 'Chest',
+  'Upper Back': 'Back', 'Lower Back': 'Back', Lats: 'Back', Traps: 'Back',
+  Shoulders: 'Shoulders', 'Front Deltoids': 'Shoulders', 'Side Deltoids': 'Shoulders', 'Rear Deltoids': 'Shoulders',
+  Biceps: 'Arms', Triceps: 'Arms', Forearms: 'Arms',
+  Abs: 'Core', Obliques: 'Core', 'Lower Abs': 'Core',
+  Quadriceps: 'Legs', Hamstrings: 'Legs', Calves: 'Legs', Glutes: 'Legs',
+  'Hip Flexors': 'Legs', Adductors: 'Legs', Abductors: 'Legs',
+};
+
+const GROUP_ORDER = ['Chest', 'Back', 'Shoulders', 'Arms', 'Core', 'Legs'];
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
@@ -25,20 +37,29 @@ export default function ProgressScreen() {
   const [records, setRecords] = useState<PersonalRecord[]>([]);
   const [sessions, setSessions] = useState<WorkoutSession[]>([]);
   const [measurements, setLocalMeasurements] = useState<BodyMeasurements[]>([]);
+  const [weeklyVolumes, setWeeklyVolumes] = useState<{ exerciseId: string; volumeKg: number }[]>([]);
+  const [muscleMap, setMuscleMap] = useState<Map<string, string[]>>(new Map());
+
   useEffect(() => {
     async function load() {
       if (!user) return;
       try {
-        const [prs, sess, meas] = await Promise.all([
+        const [prs, sess, meas, vols] = await Promise.all([
           workoutRepo.getPersonalRecords(user.id),
           workoutRepo.getSessions(user.id, 100),
           userRepo.getMeasurements(user.id, 50),
+          workoutRepo.getWeeklyExerciseVolumes(user.id),
         ]);
         setRecords(prs);
         setPersonalRecords(prs);
         setSessions(sess);
         setLocalMeasurements(meas);
         setMeasurements(meas);
+        setWeeklyVolumes(vols);
+        if (vols.length > 0) {
+          const muscles = await catalogRepo.getMusclesForExercises(vols.map((v) => v.exerciseId));
+          setMuscleMap(muscles);
+        }
       } catch (e) {
         console.error('Failed to load progress data', e);
       }
@@ -81,14 +102,23 @@ export default function ProgressScreen() {
     return days;
   }, [workoutDates]);
 
-  const muscleGroups = [
-    { name: 'Chest', volume: '↑ 4%' },
-    { name: 'Back', volume: '↑ 2%' },
-    { name: 'Shoulders', volume: '→ 0%' },
-    { name: 'Arms', volume: '↑ 3%' },
-    { name: 'Legs', volume: '↑ 5%' },
-    { name: 'Core', volume: '↑ 1%' },
-  ];
+  const muscleGroups = useMemo(() => {
+    const totals: Record<string, number> = {};
+    for (const group of GROUP_ORDER) totals[group] = 0;
+    for (const { exerciseId, volumeKg } of weeklyVolumes) {
+      const muscles = muscleMap.get(exerciseId) ?? [];
+      if (muscles.length === 0) continue;
+      const share = volumeKg / muscles.length;
+      for (const m of muscles) {
+        const group = MUSCLE_GROUP_MAP[m];
+        if (group !== undefined) totals[group] = (totals[group] ?? 0) + share;
+      }
+    }
+    return GROUP_ORDER.map((name) => ({
+      name,
+      volumeKg: Math.round(totals[name] ?? 0),
+    }));
+  }, [weeklyVolumes, muscleMap]);
 
   return (
     <ScreenWrapper>
@@ -199,20 +229,25 @@ export default function ProgressScreen() {
 
       {/* Muscle Volume Map */}
       <Card>
-        <Text style={[styles.cardTitle, { color: theme.text }]}>Muscle Volume</Text>
+        <Text style={[styles.cardTitle, { color: theme.text }]}>Weekly Muscle Volume</Text>
         <View style={styles.muscleGrid}>
           {muscleGroups.map((m) => (
             <View
               key={m.name}
-              style={[styles.muscleItem, { backgroundColor: theme.surfaceVariant }]}
+              style={[
+                styles.muscleItem,
+                { backgroundColor: m.volumeKg > 0 ? theme.primary + '22' : theme.surfaceVariant },
+              ]}
             >
               <Text style={[styles.muscleName, { color: theme.textSecondary }]}>{m.name}</Text>
-              <Text style={[styles.muscleVolume, { color: theme.text }]}>{m.volume}</Text>
+              <Text style={[styles.muscleVolume, { color: m.volumeKg > 0 ? theme.primary : theme.textMuted }]}>
+                {m.volumeKg > 0 ? `${m.volumeKg} kg` : '—'}
+              </Text>
             </View>
           ))}
         </View>
         <Text style={[styles.placeholderNote, { color: theme.textMuted }]}>
-          Muscle volume estimates based on workout history.
+          Volume lifted per muscle group in the last 7 days.
         </Text>
       </Card>
 

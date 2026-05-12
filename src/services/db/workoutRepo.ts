@@ -157,14 +157,39 @@ export class WorkoutRepository {
     const rows = await db.getAllAsync<{
       id: string; user_id: string; exercise_id: string; metric: string;
       value: number; achieved_at: string; session_id: string | null;
+      exercise_name: string | null;
     }>(
-      'SELECT * FROM personal_records WHERE user_id = ? ORDER BY achieved_at DESC',
+      `SELECT pr.*,
+         (SELECT ws.exercise_name FROM workout_sets ws WHERE ws.exercise_id = pr.exercise_id LIMIT 1) AS exercise_name
+       FROM personal_records pr
+       WHERE pr.user_id = ?
+       ORDER BY pr.achieved_at DESC`,
       [userId]
     );
     return rows.map((r) => ({
       id: r.id, userId: r.user_id, exerciseId: r.exercise_id,
-      exerciseName: '', metric: r.metric as PersonalRecord['metric'],
+      exerciseName: r.exercise_name || r.exercise_id,
+      metric: r.metric as PersonalRecord['metric'],
       value: r.value, achievedAt: r.achieved_at, sessionId: r.session_id || undefined,
+    }));
+  }
+
+  async getWeeklyExerciseVolumes(userId: string): Promise<{ exerciseId: string; exerciseName: string; volumeKg: number }[]> {
+    const db = await this.getDb();
+    const since = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+    const rows = await db.getAllAsync<{ exercise_id: string; exercise_name: string; volume_kg: number }>(
+      `SELECT ws.exercise_id, ws.exercise_name,
+         COALESCE(SUM(ws.reps * ws.weight_kg), 0) AS volume_kg
+       FROM workout_sets ws
+       JOIN workout_sessions sess ON ws.session_id = sess.id
+       WHERE sess.user_id = ? AND sess.started_at >= ? AND sess.status = 'completed'
+       GROUP BY ws.exercise_id, ws.exercise_name`,
+      [userId, since]
+    );
+    return rows.map((r) => ({
+      exerciseId: r.exercise_id,
+      exerciseName: r.exercise_name,
+      volumeKg: r.volume_kg,
     }));
   }
 

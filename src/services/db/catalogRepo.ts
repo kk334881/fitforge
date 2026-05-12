@@ -149,6 +149,19 @@ export class CatalogRepository {
     });
   }
 
+  async getMusclesForExercises(exerciseIds: string[]): Promise<Map<string, string[]>> {
+    if (exerciseIds.length === 0) return new Map();
+    const db = await this.getDb();
+    const placeholders = exerciseIds.map(() => '?').join(', ');
+    const rows = await db.getAllAsync<{ id: string; primary_muscles: string }>(
+      `SELECT id, primary_muscles FROM exercises WHERE id IN (${placeholders})`,
+      exerciseIds
+    );
+    const map = new Map<string, string[]>();
+    rows.forEach((r) => map.set(r.id, JSON.parse(r.primary_muscles || '[]')));
+    return map;
+  }
+
   async createCustomExercise(data: {
     name: string;
     category: Exercise['category'];
