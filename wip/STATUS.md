@@ -2,7 +2,7 @@
 
 > **Last Updated:** 2026-05-12  
 > **Current Phase:** Phase 1 — Foundation & Core  
-> **Overall Phase 1 Progress:** ~95%  
+> **Overall Phase 1 Progress:** ~100% (Phase 1 feature-complete; deferred items are explicitly Phase 2)  
 
 ---
 
@@ -234,3 +234,6 @@ See `.env.example` in project root (not yet created).
 | 2026-05-11 | TypeScript compiles with 0 errors | Agent |
 | 2026-05-12 | Implemented user-created exercises (catalogRepo.createCustomExercise + modal form in WorkoutDashboard) | Agent |
 | 2026-05-12 | Implemented exercise swap (catalogRepo.getAlternatives + Swap modal in ActiveWorkout, workoutStore.swapExercise) | Agent |
+| 2026-05-12 | Fixed PR exercise names (workoutRepo subquery); real weekly muscle volume on Progress screen | Agent |
+| 2026-05-12 | Fixed journal calendar weekday offset; crypto generateId in Plans/Measurements/PlanDetail | Agent |
+| 2026-05-12 | Fixed streak grace-day logic; unified hydration into progressStore with daily reset + AsyncStorage persistence | Agent |
