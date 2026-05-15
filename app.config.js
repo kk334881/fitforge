@@ -40,6 +40,12 @@ export default {
       EXERCISE_CATALOG_FEED_URL: process.env.EXERCISE_CATALOG_FEED_URL,
     },
     plugins: [
+      [
+        '@react-native-google-signin/google-signin',
+        {
+          iosUrlScheme: process.env.GOOGLE_IOS_URL_SCHEME,
+        },
+      ],
       'expo-secure-store',
       'expo-camera',
       'expo-notifications',

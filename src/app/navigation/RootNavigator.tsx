@@ -3,8 +3,10 @@ import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { RootStackParamList } from './types';
 import { useAuthStore } from '@/stores';
-import { getUserDb } from '@/services/db';
+import { getUserDb, userRepo } from '@/services/db';
 import { seedCatalogIfNeeded } from '@/services/catalog/exerciseCatalog';
+import { configureGoogleSignIn, silentSignIn } from '@/services/auth/googleAuth';
+import { buildProfileFromGoogle } from '@/hooks/useAuth';
 import AuthNavigator from './AuthNavigator';
 import MainTabNavigator from './MainTabNavigator';
 import ExerciseDetailScreen from '@/screens/workout/ExerciseDetailScreen';
@@ -20,19 +22,33 @@ import JournalEntryScreen from '@/screens/journal/JournalEntryScreen';
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
 export default function RootNavigator() {
-  const { status, setStatus, setLoading } = useAuthStore();
+  const { status, setStatus, setLoading, setUser } = useAuthStore();
   const [initialized, setInitialized] = useState(false);
 
   useEffect(() => {
     async function init() {
       try {
+        configureGoogleSignIn();
         await getUserDb();
         await seedCatalogIfNeeded();
-        // In a real app, check for stored auth token here
-        // For now, start unauthenticated to show the welcome flow
-        setStatus('unauthenticated');
+
+        const googleUser = await silentSignIn();
+        if (googleUser) {
+          const existing = await userRepo.getUser(googleUser.id);
+          if (existing) {
+            setUser(existing);
+            setStatus('authenticated');
+          } else {
+            const profile = buildProfileFromGoogle(googleUser);
+            await userRepo.createUser(profile);
+            setUser(profile);
+            setStatus('onboarding');
+          }
+        } else {
+          setStatus('unauthenticated');
+        }
       } catch (e) {
-        console.error('DB init error:', e);
+        console.error('App init error:', e);
         setStatus('unauthenticated');
       } finally {
         setLoading(false);
@@ -40,7 +56,7 @@ export default function RootNavigator() {
       }
     }
     init();
-  }, [setStatus, setLoading]);
+  }, [setStatus, setLoading, setUser]);
 
   if (!initialized) return null;
 

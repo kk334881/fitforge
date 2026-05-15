@@ -13,9 +13,10 @@ interface Props {
   disabled?: boolean;
   loading?: boolean;
   style?: object;
+  testID?: string;
 }
 
-export default function Button({ title, onPress, variant = 'primary', size = 'md', disabled, loading, style }: Props) {
+export default function Button({ title, onPress, variant = 'primary', size = 'md', disabled, loading, style, testID }: Props) {
   const theme = useTheme();
 
   const bgColors: Record<Variant, string> = {
@@ -44,6 +45,7 @@ export default function Button({ title, onPress, variant = 'primary', size = 'md
 
   return (
     <TouchableOpacity
+      testID={testID}
       onPress={onPress}
       disabled={disabled || loading}
       activeOpacity={0.8}

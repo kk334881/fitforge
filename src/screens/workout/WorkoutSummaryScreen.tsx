@@ -294,7 +294,7 @@ export default function WorkoutSummaryScreen() {
           numberOfLines={3}
         />
 
-        <Button title="Done" onPress={handleDone} loading={saving} size="lg" />
+        <Button testID="workout-summary-done" title="Done" onPress={handleDone} loading={saving} size="lg" />
       </ScrollView>
     </ScreenWrapper>
   );

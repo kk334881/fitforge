@@ -255,6 +255,7 @@ export default function PlansScreen() {
             </View>
             <View style={styles.enrollRow}>
               <Button
+                testID={`enroll-plan-${plan.id}`}
                 title="Enroll"
                 variant="primary"
                 size="sm"

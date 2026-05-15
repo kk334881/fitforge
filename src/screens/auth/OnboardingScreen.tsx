@@ -281,12 +281,14 @@ export default function OnboardingScreen() {
           <View style={[styles.page, { width: pageWidth }]}>
             <Text style={[styles.stepTitle, { color: theme.text }]}>Profile</Text>
             <Input
+              testID="onboarding-name-input"
               label="Name"
               value={watch('name')}
               onChangeText={(text) => setValue('name', text)}
               placeholder="Your name"
             />
             <Input
+              testID="onboarding-dob-input"
               label="Date of Birth"
               value={watch('dateOfBirth')}
               onChangeText={(text) => setValue('dateOfBirth', text)}
@@ -296,6 +298,7 @@ export default function OnboardingScreen() {
             <View style={styles.chipRow}>
               {GENDERS.map((g) => (
                 <TouchableOpacity
+                  testID={`gender-chip-${g.value}`}
                   key={g.value}
                   onPress={() => setValue('gender', g.value)}
                   style={[
@@ -333,6 +336,7 @@ export default function OnboardingScreen() {
               ))}
             </View>
             <Input
+              testID="onboarding-height-input"
               label={`Height (${units === 'metric' ? 'cm' : 'inches'})`}
               value={heightInput}
               onChangeText={handleHeightChange}
@@ -340,6 +344,7 @@ export default function OnboardingScreen() {
               placeholder={units === 'metric' ? '175' : '69'}
             />
             <Input
+              testID="onboarding-weight-input"
               label={`Weight (${units === 'metric' ? 'kg' : 'lbs'})`}
               value={weightInput}
               onChangeText={handleWeightChange}
@@ -359,6 +364,7 @@ export default function OnboardingScreen() {
                 const selected = goals.includes(g.value);
                 return (
                   <TouchableOpacity
+                    testID={`goal-chip-${g.value}`}
                     key={g.value}
                     onPress={() => toggleGoal(g.value)}
                     style={[
@@ -433,6 +439,7 @@ export default function OnboardingScreen() {
             <View style={styles.chipRow}>
               {EXPERIENCE_LEVELS.map((e) => (
                 <TouchableOpacity
+                  testID={`experience-chip-${e.value}`}
                   key={e.value}
                   onPress={() => setValue('experienceLevel', e.value)}
                   style={[
@@ -469,9 +476,9 @@ export default function OnboardingScreen() {
           )}
           <View style={{ flex: 1 }}>
             {step < 4 ? (
-              <Button title="Next" onPress={goNext} />
+              <Button testID="onboarding-next-button" title="Next" onPress={goNext} />
             ) : (
-              <Button title="Complete" onPress={handleComplete} />
+              <Button testID="onboarding-complete-button" title="Complete" onPress={handleComplete} />
             )}
           </View>
         </View>

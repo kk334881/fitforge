@@ -34,13 +34,8 @@ CREATE TABLE IF NOT EXISTS exercises (
   updated_at TEXT NOT NULL
 );
 
-CREATE VIRTUAL TABLE IF NOT EXISTS exercises_fts USING fts5(
-  id UNINDEXED,
-  name,
-  aliases,
-  content='exercises',
-  content_rowid='rowid'
-);
+-- FTS5 virtual table is created programmatically in seedCatalogIfNeeded
+-- because FTS5 may not be available on all platforms (e.g. web WASM builds)
 
 CREATE TABLE IF NOT EXISTS muscles (
   id TEXT PRIMARY KEY,

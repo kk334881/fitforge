@@ -145,6 +145,7 @@ export default function HomeScreen() {
               Week {activePlan.currentWeek} · Day {activePlan.currentDay}
             </Text>
             <Button
+              testID="home-start-plan-button"
               title="Start Workout"
               onPress={handleStartPlan}
               style={{ marginTop: Spacing.md }}
@@ -220,6 +221,7 @@ export default function HomeScreen() {
 
       {/* Quick Start */}
       <Button
+        testID="home-quick-start-button"
         title="Quick Start Workout"
         onPress={handleQuickStart}
         variant="secondary"

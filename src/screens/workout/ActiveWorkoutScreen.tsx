@@ -272,7 +272,7 @@ export default function ActiveWorkoutScreen() {
     <ScreenWrapper>
       {/* Header */}
       <View style={styles.headerRow}>
-        <TouchableOpacity onPress={handleAbandon} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+        <TouchableOpacity testID="abandon-workout-button" onPress={handleAbandon} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
           <Text style={[styles.headerAction, { color: theme.danger }]}>Abandon</Text>
         </TouchableOpacity>
         <View style={styles.timerBox}>
@@ -283,7 +283,7 @@ export default function ActiveWorkoutScreen() {
           />
           <Text style={[styles.timerText, { color: theme.text }]}>{timer.formattedTime}</Text>
         </View>
-        <TouchableOpacity onPress={handleFinishWorkout} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+        <TouchableOpacity testID="finish-workout-button" onPress={handleFinishWorkout} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
           <Text style={[styles.headerAction, { color: theme.primary }]}>Finish</Text>
         </TouchableOpacity>
       </View>
@@ -339,7 +339,7 @@ export default function ActiveWorkoutScreen() {
                 value={currentSet}
                 onChange={setCurrentSet}
               />
-              <Button title="Complete Set" onPress={handleCompleteSet} size="lg" />
+              <Button testID="complete-set-button" title="Complete Set" onPress={handleCompleteSet} size="lg" />
             </>
           )}
 
@@ -402,6 +402,7 @@ export default function ActiveWorkoutScreen() {
 
       {/* Add Exercise Button */}
       <Button
+        testID="add-exercise-button"
         title="Add Exercise"
         variant="outline"
         onPress={openPicker}

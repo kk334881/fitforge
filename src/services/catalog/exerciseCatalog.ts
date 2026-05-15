@@ -8,6 +8,21 @@ export async function seedCatalogIfNeeded(): Promise<void> {
   );
   if (meta?.value === 'true') return;
 
+  // Attempt to create FTS5 (may fail on web WASM builds)
+  try {
+    await db.execAsync(`
+      CREATE VIRTUAL TABLE IF NOT EXISTS exercises_fts USING fts5(
+        id UNINDEXED,
+        name,
+        aliases,
+        content='exercises',
+        content_rowid='rowid'
+      );
+    `);
+  } catch {
+    // FTS5 not available on this platform (e.g. web)
+  }
+
   await db.withTransactionAsync(async () => {
     for (const m of muscles) {
       await db.runAsync(

@@ -12,6 +12,7 @@ interface Props {
   error?: string;
   multiline?: boolean;
   numberOfLines?: number;
+  testID?: string;
 }
 
 export default function Input({
@@ -24,6 +25,7 @@ export default function Input({
   error,
   multiline,
   numberOfLines,
+  testID,
 }: Props) {
   const theme = useTheme();
 
@@ -31,6 +33,7 @@ export default function Input({
     <View style={styles.container}>
       {label && <Text style={[styles.label, { color: theme.textSecondary }]}>{label}</Text>}
       <TextInput
+        testID={testID}
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}

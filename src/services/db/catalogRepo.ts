@@ -4,10 +4,25 @@ import { generateId } from '@/utils/id';
 
 export class CatalogRepository {
   private db: Database | null = null;
+  private hasFts5: boolean | null = null;
 
   private async getDb(): Promise<Database> {
     if (!this.db) this.db = await getCatalogDb();
     return this.db;
+  }
+
+  private async checkFts5(): Promise<boolean> {
+    if (this.hasFts5 !== null) return this.hasFts5;
+    const db = await this.getDb();
+    try {
+      const row = await db.getFirstAsync<{ count: number }>(
+        "SELECT COUNT(*) as count FROM sqlite_master WHERE type='table' AND name='exercises_fts'"
+      );
+      this.hasFts5 = row ? row.count > 0 : false;
+    } catch {
+      this.hasFts5 = false;
+    }
+    return this.hasFts5;
   }
 
   async getExercises(options: {
@@ -35,13 +50,21 @@ export class CatalogRepository {
       params.push(`%"${options.equipment}"%`);
     }
     if (options.search) {
-      query = `SELECT e.* FROM exercises e
-               JOIN exercises_fts fts ON e.rowid = fts.rowid
-               WHERE exercises_fts MATCH ?`;
-      params.length = 0;
-      params.push(options.search + '*');
-      if (options.category) { query += ' AND e.category = ?'; params.push(options.category); }
-      if (options.muscle) { query += ' AND (e.primary_muscles LIKE ? OR e.secondary_muscles LIKE ?)'; params.push(`%"${options.muscle}"%`, `%"${options.muscle}"%`); }
+      const fts5Available = await this.checkFts5();
+      if (fts5Available) {
+        query = `SELECT e.* FROM exercises e
+                 JOIN exercises_fts fts ON e.rowid = fts.rowid
+                 WHERE exercises_fts MATCH ?`;
+        params.length = 0;
+        params.push(options.search + '*');
+        if (options.category) { query += ' AND e.category = ?'; params.push(options.category); }
+        if (options.muscle) { query += ' AND (e.primary_muscles LIKE ? OR e.secondary_muscles LIKE ?)'; params.push(`%"${options.muscle}"%`, `%"${options.muscle}"%`); }
+      } else {
+        query += ' AND (name LIKE ? OR aliases LIKE ?)';
+        params.push(`%${options.search}%`, `%${options.search}%`);
+        if (options.category) { query += ' AND category = ?'; params.push(options.category); }
+        if (options.muscle) { query += ' AND (primary_muscles LIKE ? OR secondary_muscles LIKE ?)'; params.push(`%"${options.muscle}"%`, `%"${options.muscle}"%`); }
+      }
     }
 
     query += ' ORDER BY name';
@@ -190,10 +213,12 @@ export class CatalogRepository {
           now,
         ]
       );
-      await db.runAsync(
-        'INSERT INTO exercises_fts(rowid, id, name, aliases) SELECT rowid, id, name, aliases FROM exercises WHERE id = ?',
-        [id]
-      );
+      if (await this.checkFts5()) {
+        await db.runAsync(
+          'INSERT INTO exercises_fts(rowid, id, name, aliases) SELECT rowid, id, name, aliases FROM exercises WHERE id = ?',
+          [id]
+        );
+      }
     });
 
     return {

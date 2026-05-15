@@ -191,7 +191,7 @@ export default function WorkoutDashboardScreen() {
         ]}
       >
         <Text style={[styles.quickStartTitle, { color: theme.text }]}>Quick Start</Text>
-        <Button title="Start Workout" onPress={handleStartWorkout} size="lg" />
+        <Button testID="dashboard-start-workout" title="Start Workout" onPress={handleStartWorkout} size="lg" />
       </View>
 
       <Text style={[styles.sectionTitle, { color: theme.text }]}>Recent Workouts</Text>
